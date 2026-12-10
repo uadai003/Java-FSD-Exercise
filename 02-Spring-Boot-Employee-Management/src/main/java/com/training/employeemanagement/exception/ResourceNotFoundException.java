@@ -1,4 +1,7 @@
-package com.training.employeemanagement.exception;
+package com.training.employee_management.exception;
+
 public class ResourceNotFoundException extends RuntimeException {
-    public ResourceNotFoundException(String message) { super(message); }
+    public ResourceNotFoundException(String message) {
+        super(message);
+    }
 }
