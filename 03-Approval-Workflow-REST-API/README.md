@@ -1,139 +1,85 @@
-# Approval Workflow REST API
+# Approval Workflow API — no-auth
 
-Spring Boot + MongoDB REST API using two collections: **users** and **requests**.
-Users create requests; reviewers/admins approve or reject them. SLA, decision and
-history are embedded inside each request document.
+Spring Boot 3.5.7 · Java 21 · MongoDB · springdoc OpenAPI. **No Spring Security, no login, no JWT.**
 
-- Java 21, Maven (wrapper included: `mvnw` / `mvnw.cmd`)
-- Spring Boot 4.2 (Spring Web MVC, Spring Data MongoDB, Validation)
-- Database: `approval_flow_db`
+**Acting user:** every `/api/requests` call sends the id of the user who is acting in the
+`X-User-Id` header. `RequestService` loads that user from `users`, rejects unknown (404) or
+inactive (403) users, and applies the same role and ownership rules as the secured projects.
+This is **not security**: anyone can send any id. Use this project to learn the layers,
+MongoDB relations and the workflow before adding authentication (`standard-jwt/`).
 
-## Project structure
+MongoDB uses **only two collections**: `users` and `requests`. SLA, decision, user snapshots and history are embedded inside each request document.
 
-```
-com.example.approvalflow
-├── common/       ApiResponse, ApiErrorResponse, PageResponse
-├── controller/   UserController, RequestController
-├── dto/          request/response DTOs
-├── enums/        Role, RequestStatus, RequestPriority, RequestCategory
-├── exception/    custom exceptions, GlobalExceptionHandler
-├── model/        User, ApprovalRequest (+ embedded types)
-├── repository/   UserRepository, RequestRepository
-└── service/      UserService, RequestService, RequestNumberService
-```
+## Run
 
-## 1. Import the sample data
+Requires JDK 21+, Maven 3.9+, and Docker (or a local MongoDB on port 27017).
 
-Put `users.json` and `requests.json` in the current folder, then run:
+```bash
+docker compose up -d                       # skip if MongoDB is already running
 
-```
-mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=users --jsonArray --file=users.json
-mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=requests --jsonArray --file=requests.json
+# import the sample data once into an empty approval_flow_db
+mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=users    --jsonArray --file=sample-data/users.json
+mongoimport --uri="mongodb://localhost:27017/approval_flow_db" --collection=requests --jsonArray --file=sample-data/requests.json
+
+mvn spring-boot:run
 ```
 
-(or MongoDB Compass → `approval_flow_db` → Add Data → Import JSON). Keep the
-Extended JSON `{"$oid": ...}` / `{"$date": ...}` values intact.
+- API: `http://localhost:8080`
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html` (type the id into the `X-User-Id` field)
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
-## 2. Configure and run
+## Seeded users (use the id in `X-User-Id`)
 
-`src/main/resources/application.properties` connects to
-`mongodb://localhost:27017/approval_flow_db` by default. For Atlas, set the
-`MONGODB_URI` environment variable instead of committing credentials.
-
-> Spring Boot 4 uses `spring.mongodb.uri` for the connection string
-> (Spring Boot 3 used `spring.data.mongodb.uri`).
-
-`JAVA_HOME` must point to a JDK 21:
-
-```
-# Windows (PowerShell)
-$env:JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
-.\mvnw.cmd spring-boot:run
-
-# macOS / Linux
-./mvnw spring-boot:run
-```
-
-The API runs on `http://localhost:8080`.
-
-## 3. API
-
-All successful responses use `ApiResponse`:
-`{ "success": true, "message": "...", "data": ..., "timestamp": "..." }`
-
-All errors use `ApiErrorResponse`:
-`{ "success": false, "message": "...", "status": 404, "path": "...", "timestamp": "...", "fieldErrors": {} }`
-
-### Users
-
-| Method | Endpoint | Body | Purpose |
+| X-User-Id | Name | Role | Active |
 |---|---|---|---|
-| GET | `/api/users` | | List users (passwordHash never returned) |
-| GET | `/api/users/{id}` | | Fetch a user |
-| PATCH | `/api/users/{id}/active` | `{"active": false}` | Activate / deactivate |
+| 6744b0a1f1a2b3c4d5e6f001 | Priya Sharma | ADMIN | yes |
+| 6744b0a1f1a2b3c4d5e6f002 | Ravi Kumar | REVIEWER | yes |
+| 6744b0a1f1a2b3c4d5e6f003 | Meena Iyer | REVIEWER | yes |
+| 6744b0a1f1a2b3c4d5e6f004 | Asha Nair | USER | yes |
+| 6744b0a1f1a2b3c4d5e6f005 | Karthik Raj | USER | yes |
+| 6744b0a1f1a2b3c4d5e6f006 | Divya Menon | USER | yes |
+| 6744b0a1f1a2b3c4d5e6f007 | Suresh Babu | USER | **no** (returns 403) |
 
-### Requests
+## Quick test (curl)
 
-| Method | Endpoint | Body | Purpose |
-|---|---|---|---|
-| POST | `/api/requests` | CreateRequestDto | Create (DRAFT) |
-| GET | `/api/requests?status=&category=&priority=&page=0&size=10` | | List / filter / paginate (soft-deleted excluded) |
-| GET | `/api/requests/{id}` | | Fetch details |
-| GET | `/api/requests/by-user/{userId}` | | A user's requests (soft-deleted excluded) |
-| POST | `/api/requests/{id}/submit` | `{"reviewerUserId": "..."}` | DRAFT → PENDING, assigns reviewer and SLA |
-| POST | `/api/requests/{id}/approve` | `{"reviewerUserId": "...", "reason": "..."}` | PENDING/ESCALATED → APPROVED |
-| POST | `/api/requests/{id}/reject` | `{"reviewerUserId": "...", "reason": "..."}` | PENDING/ESCALATED → REJECTED (reason required) |
-| POST | `/api/requests/{id}/escalate` | | PENDING → ESCALATED, only after SLA due time |
-| POST | `/api/requests/{id}/close` | `{"userId": "...", "remarks": "..."}` | APPROVED/REJECTED → CLOSED |
-| POST | `/api/requests/{id}/archive` | `{"userId": "...", "remarks": "..."}` | Archive a CLOSED request |
-| DELETE | `/api/requests/{id}` | `{"userId": "...", "remarks": "..."}` | Soft delete (sets `deleted`, `deletedAt`) |
-
-Create request example:
-
-```json
-{
-  "title": "New monitor for design team",
-  "description": "A 27-inch monitor for the design workstation.",
-  "category": "IT",
-  "priority": "MEDIUM",
-  "createdByUserId": "6744b0a1f1a2b3c4d5e6f004"
-}
+```bash
+curl -s localhost:8080/api/users
+curl -s localhost:8080/api/requests -H "X-User-Id: 6744b0a1f1a2b3c4d5e6f004"
 ```
 
-### HTTP status codes
+## Endpoints
 
-| Status | When |
-|---|---|
-| 200 / 201 | Success / request created |
-| 400 | Validation error, invalid enum or JSON, inactive user, business rule violated |
-| 403 | User's role is not allowed to approve/reject |
-| 404 | User or request not found |
-| 409 | Action not allowed from the current status; duplicate unique value |
-| 500 | Unexpected error (details are logged, not returned) |
+| Method | Endpoint | Who (X-User-Id) | Purpose |
+|---|---|---|---|
+| POST | `/api/users` | no header | Create a user (name, email, role) |
+| GET | `/api/users` | no header | Paginated users |
+| GET | `/api/users/{id}` | no header | One user |
+| PUT | `/api/users/{id}` | no header | Update name/email |
+| PATCH | `/api/users/{id}/active` | no header | Activate/deactivate |
+| POST | `/api/requests` | any active user | Create DRAFT request |
+| GET | `/api/requests` | any (USER sees own only) | Filter + paginate |
+| GET | `/api/requests/by-user/{userId}` | own id, or REVIEWER/ADMIN | Requests by creator |
+| GET | `/api/requests/{id}` | creator, REVIEWER, ADMIN | Get one |
+| PUT | `/api/requests/{id}` | creator | Update DRAFT |
+| POST | `/api/requests/{id}/submit` | creator | DRAFT → PENDING |
+| PATCH | `/api/requests/{id}/assign/{reviewerId}` | ADMIN | Assign reviewer |
+| POST | `/api/requests/{id}/approve` | REVIEWER/ADMIN | PENDING/ESCALATED → APPROVED |
+| POST | `/api/requests/{id}/reject` | REVIEWER/ADMIN | PENDING/ESCALATED → REJECTED |
+| POST | `/api/requests/{id}/escalate` | REVIEWER/ADMIN | PENDING → ESCALATED after SLA due date |
+| POST | `/api/requests/{id}/close` | ADMIN | APPROVED/REJECTED → CLOSED |
+| POST | `/api/requests/{id}/archive` | ADMIN | Archive CLOSED |
+| DELETE | `/api/requests/{id}` | creator or ADMIN | Soft-delete DRAFT |
 
-## Workflow rules
+## HTTP status codes
+`400` validation / invalid state / missing `X-User-Id` · `403` inactive acting user, wrong role or not the owner · `404` not found (request, user or URL) · `405` wrong method · `409` duplicate unique value. Every error uses the same `ApiErrorResponse` JSON, built by `GlobalExceptionHandler`.
 
-- **Create:** creator must exist and be active; status DRAFT; `CREATED` history entry.
-- **Submit:** only from DRAFT; the reviewer must be active with role REVIEWER or ADMIN;
-  sets `submittedAt`, `assignedReviewer` and `sla.dueAt` (now + `approval.sla.hours`, default 48).
-- **Approve / Reject:** only from PENDING or ESCALATED; the acting user must be active
-  with role REVIEWER or ADMIN; fills `decision` and adds a history entry.
-- **Escalate:** only from PENDING once `sla.dueAt` has passed; sets `sla.breached`,
-  `sla.breachedAt` and `escalatedAt`.
-- **Close / Archive / Delete:** update the status, timestamps and flags. Delete is a soft
-  delete; documents are never physically removed.
-- Every action adds an entry to the embedded `history` and increments `version`.
+## Design notes
+- `User` → `users`, `ApprovalRequest` → `requests`. Enums are stored as their names; `Instant` maps to BSON Date.
+- `createdBy.userId`, `assignedReviewer.userId` and actor ids are stored as ObjectId (same as the sample data) via `@Field(targetType = FieldType.OBJECT_ID)`.
+- `passwordHash` stays in `User` so imported documents keep it, but nothing reads it and no response DTO contains it.
+- Creator and reviewer identity come from `X-User-Id`, never from the request body.
+- `RequestNumberService` uses year + UUID suffix (no counter collection); unique indexes exist on `users.email` and `requests.requestNo`.
+- List filtering/pagination is done in memory for readability; use `MongoTemplate` queries for large data.
 
-### Request numbers
-
-The format is `REQ-YYYY-NNNNNN`. The next number is the highest existing number for the
-year + 1, protected by a **unique index on `requestNo`**. If two requests pick the same
-number at the same time, MongoDB rejects one and the service retries with a new number.
-No third (counter) collection is used, and `count()+1` is not used.
-
-### activeRequestCount
-
-`users.activeRequestCount` = the number of the user's non-deleted requests in PENDING or
-ESCALATED. It is recalculated from the requests collection after each change rather than
-incremented/decremented, so it cannot drift if one of the two writes fails (no
-multi-document transaction required).
+## Layers
+`controller` → `service` → `repository` → MongoDB. `dto` = API contracts, `mapper` = model → DTO, `exception` = global error mapping, `model` = the two documents and their embedded types.
