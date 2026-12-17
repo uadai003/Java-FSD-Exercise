@@ -1,0 +1,125 @@
+﻿
+=== 1 Fare estimates ===
+FareEstimate[type=Bike, distance=23.996426955165845, minutes=52, surge=1.1, total=?185.93]
+FareEstimate[type=Auto, distance=23.996426955165845, minutes=66, surge=1.1, total=?409.98]
+FareEstimate[type=Cab Economy, distance=23.996426955165845, minutes=45, surge=1.1, total=?523.74]
+FareEstimate[type=Cab Premium, distance=23.996426955165845, minutes=45, surge=1.1, total=?750.67]
+
+=== 2 Wallet happy path ===
+Offer CAP-2005 Captain 5: accepted
+Wallet debited
+Fare ?453.45 | Waiting ?0.00 | Surge ?45.35 | Night ?0.00 | Coupon -?0.00 | Previous fees ?0.00 | Subtotal ?498.80 | GST ?24.94 | Total ?523.74
+TimelineEntry[time=2026-12-13T09:10, status=REQUESTED, note=Requested]
+TimelineEntry[time=2026-12-13T09:10, status=CAPTAIN_ASSIGNED, note=Assigned CAP-2005 Captain 5]
+TimelineEntry[time=2026-12-13T09:11, status=CAPTAIN_ARRIVED, note=Arrived]
+TimelineEntry[time=2026-12-13T09:11, status=IN_PROGRESS, note=Started]
+TimelineEntry[time=2026-12-13T09:56, status=IN_PROGRESS, note=Reached destination]
+TimelineEntry[time=2026-12-13T09:56, status=COMPLETED, note=Paid WALLET]
+
+=== 3 Rejections ===
+Offer CAP-2001 Captain 1: rejected
+Offer CAP-2002 Captain 2: accepted
+Cash collected
+Fare ?46.20 | Waiting ?0.00 | Surge ?4.62 | Night ?0.00 | Coupon -?0.00 | Previous fees ?0.00 | Subtotal ?50.82 | GST ?2.54 | Total ?53.36
+
+=== 4 Late cancellation ===
+Offer CAP-2003 Captain 3: accepted
+Carried fee ?30.00
+
+=== 5 No show ===
+Offer CAP-2003 Captain 3: accepted
+Carried fee ?30.00
+
+=== 6 OTP attempts ===
+Offer CAP-2003 Captain 3: accepted
+Wrong OTP; attempts left: 2
+Wrong OTP; attempts left: 1
+Wallet debited
+Fare ?95.95 | Waiting ?0.00 | Surge ?9.60 | Night ?0.00 | Coupon -?0.00 | Previous fees ?60.00 | Subtotal ?165.55 | GST ?8.28 | Total ?173.83
+Offer CAP-2003 Captain 3: accepted
+Wrong OTP; attempts left: 2
+Wrong OTP; attempts left: 1
+Wrong OTP; attempts left: 0
+RIDE-5006 CANCELLED OTP_FAILED
+
+=== 7 Destination change and early end ===
+Offer CAP-2003 Captain 3: accepted
+Cash collected
+Fare ?115.01 | Waiting ?0.00 | Surge ?11.50 | Night ?0.00 | Coupon -?0.00 | Previous fees ?0.00 | Subtotal ?126.51 | GST ?6.33 | Total ?132.84
+Offer CAP-2003 Captain 3: accepted
+Cash collected
+Fare ?37.52 | Waiting ?0.00 | Surge ?0.00 | Night ?0.00 | Coupon -?0.00 | Previous fees ?0.00 | Subtotal ?37.52 | GST ?1.88 | Total ?39.40
+
+=== 8 UPI failure and retry ===
+Offer CAP-2003 Captain 3: accepted
+Bank outage
+Fare ?84.95 | Waiting ?0.00 | Surge ?0.00 | Night ?0.00 | Coupon -?0.00 | Previous fees ?0.00 | Subtotal ?84.95 | GST ?4.25 | Total ?89.20
+Pay previous ride first
+Cash collected
+
+=== 9 Cash dues ===
+Offer CAP-2007 Captain 7: accepted
+Cash collected
+Fare ?184.81 | Waiting ?0.00 | Surge ?0.00 | Night ?0.00 | Coupon -?0.00 | Previous fees ?0.00 | Subtotal ?184.81 | GST ?9.24 | Total ?194.05
+Dues ?536.20
+Blocked captain skipped: No captain available
+
+=== 10 Night coupon ===
+Offer CAP-2005 Captain 5: accepted
+Wallet debited
+Fare ?227.73 | Waiting ?0.00 | Surge ?0.00 | Night ?45.55 | Coupon -?50.00 | Previous fees ?0.00 | Subtotal ?223.28 | GST ?11.16 | Total ?234.44
+
+=== 11 Ratings ===
+CAP-2003 Captain 3 rating 5.0
+CAP-2005 Captain 5 rating 5.0
+CAP-2002 Captain 2 rating 5.0
+CAP-2007 Captain 7 rating 5.0
+CAP-2008 Captain 8 rating 3.0
+CAP-2001 Captain 1 rating 0.0
+CAP-2004 Captain 4 rating 0.0
+CAP-2006 Captain 6 rating 0.0
+Flagged: [CAP-2008 Captain 8]
+
+=== 12 Earnings ===
+CAP-2002 earnings ?40.66
+CAP-2003 earnings ?331.63
+CAP-2005 earnings ?577.66
+CAP-2007 earnings ?147.85
+Paid ?1,440.86 | Commission ?274.44 | GST ?68.62 | Cash ?508.85 | Digital ?932.01
+Books balanced: YES
+PASS 1 rounding
+PASS 2 negative
+PASS 3 plate
+PASS 4 minimum
+PASS 5 example 1
+PASS 6 example 2
+PASS 7 surge
+PASS 8 zero supply
+Offer CAP-2003 Captain 3: accepted
+PASS 9 active
+PASS 10 seats
+PASS 11 start before arrival
+PASS 19 busy offline
+PASS 22 private OTP
+PASS 23 history immutable
+PASS 12 cancel in progress
+PASS 14 second destination
+Cash collected
+Fare ?123.89 | Waiting ?0.00 | Surge ?12.39 | Night ?0.00 | Coupon -?0.00 | Previous fees ?0.00 | Subtotal ?136.28 | GST ?6.81 | Total ?143.09
+PASS 17 duplicate payment
+Offer CAP-2003 Captain 3: accepted
+PASS 15 free cancel
+PASS 20 rating cancelled
+Offer CAP-2003 Captain 3: accepted
+PASS OTP attempt 1
+PASS OTP attempt 2
+PASS OTP attempt 3
+PASS 13 auto cancel
+PASS 16 wallet failure
+PASS 16 wallet unchanged
+PASS 18 cash blocked
+PASS 21 SMS filter
+PASS 24 money equality
+PASS 25 books balanced
+PASS 26 example 3 split
+Checks: 30 PASS, 0 FAIL
